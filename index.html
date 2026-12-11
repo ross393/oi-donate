@@ -215,9 +215,9 @@
   }
 
   /* The Art of Giving perk */
-  .aog-hint { margin: 14px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted-gray); }
+  .aog-hint { margin: -16px 0 28px; font-size: 13px; line-height: 1.5; color: var(--muted-gray); }
   .aog-hint b { color: var(--black); }
-  .aog-box { display: none; margin: 16px 0 0; padding: 14px 16px; border: 1.5px solid var(--black); border-radius: 10px; font-size: 14px; line-height: 1.5; }
+  .aog-box { display: none; margin: -16px 0 28px; padding: 14px 16px; border: 1.5px solid var(--black); border-radius: 10px; font-size: 14px; line-height: 1.5; }
   .aog-box.visible { display: block; }
   .aog-box .aog-title { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; font-weight: 700; margin-bottom: 6px; }
   .aog-box label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; margin-top: 10px; }
@@ -377,7 +377,6 @@
       <button class="amount-btn" data-amount="500" onclick="selectAmount(this)">$500</button>
       <button class="amount-btn" data-amount="1000" onclick="selectAmount(this)">$1,000</button>
     </div>
-    <p class="aog-hint" id="aogHint"><b>The Art of Giving:</b> every $1,000 you give comes back as a $150 Open Invitational gift card, good on any original work.</p>
     <div class="custom-row">
       <button class="custom-btn" id="customBtn" onclick="selectCustom()">+ Enter a custom amount</button>
       <div class="custom-input-wrap">
@@ -386,6 +385,7 @@
       </div>
     </div>
 
+    <p class="aog-hint" id="aogHint"><b>The Art of Giving:</b> every $1,000 you give comes back as a $150 Open Invitational gift card, good on any original work.</p>
     <div class="aog-box" id="aogBox">
       <div class="aog-title">The Art of Giving</div>
       <div id="aogText"></div>
@@ -598,8 +598,9 @@
   function updateAog(amount) {
     const card = aogCard(amount);
     const box = document.getElementById('aogBox');
-    if (!card) { box.classList.remove('visible'); return 0; }
-    box.classList.add('visible');
+    const hint = document.getElementById('aogHint');
+    if (!card) { box.classList.remove('visible'); hint.style.display = ''; return 0; }
+    box.classList.add('visible'); hint.style.display = 'none';
     const ded = Math.round((amount - card) * 100) / 100;
     document.getElementById('aogText').innerHTML = `Your ${money2(amount)} gift earns a <b>${money2(card)} Open Invitational gift card</b>, emailed to you with your receipt. It never expires.`;
     document.getElementById('aogOptLabel').textContent = `Email me my ${money2(card)} gift card`;
