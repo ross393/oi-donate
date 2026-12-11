@@ -137,6 +137,7 @@
     display: none;
   }
   .custom-input.visible { display: block; }
+  .custom-input-wrap:not(:has(.custom-input.visible)) { display: none; } /* no stray "$" before "custom amount" is picked */
   .custom-input:focus { border-color: var(--black); }
   .custom-btn {
     width: 100%; height: 56px; border-radius: 6px;
