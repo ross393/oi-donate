@@ -41,6 +41,8 @@ module.exports = async (req, res) => {
   const body = JSON.stringify({
     paymentIntent: pi.id,
     amountCents: amount,
+    giftCents: Math.round(Number(md.gift_cents) || amount),
+    feeCoveredCents: Math.round(Number(md.fee_covered_cents) || 0),
     cardCents,
     deductibleCents: amount - cardCents,
     livemode: !!pi.livemode,

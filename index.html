@@ -6,7 +6,7 @@
 <title>Support Open Invitational — Open Universe</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=DM+Sans:wght@300;400;500;600&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://js.stripe.com/v3/"></script>
 <style>
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -225,6 +225,16 @@
   .aog-box input { margin-top: 3px; width: 16px; height: 16px; flex: none; }
   .aog-box .aog-fine { font-size: 12px; color: var(--muted-gray); margin-top: 8px; }
 
+  /* Cover the processing fees (OI brand: purple #874D9E, teal #0D949B, near-black #231F20, Jost) */
+  .fee-box { display: none; margin: 0 0 24px; padding: 14px 16px; border-radius: 10px; background: #F6F0F8; border: 1.5px solid #E4D3EB; font-family: 'Jost', 'DM Sans', sans-serif; color: #231F20; }
+  .fee-box.visible { display: block; }
+  .fee-box label { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; font-size: 15px; line-height: 1.45; font-weight: 500; }
+  .fee-box input { margin-top: 3px; width: 18px; height: 18px; flex: none; accent-color: #874D9E; cursor: pointer; }
+  .fee-box .fee-amt { color: #874D9E; font-weight: 600; white-space: nowrap; }
+  .fee-box .fee-fine { margin: 6px 0 0 30px; font-size: 13px; line-height: 1.45; color: #5B5560; font-weight: 400; }
+  .fee-box .fee-fine b { color: #0D949B; font-weight: 600; }
+  .impact-summary-fee { font-size: 13px; color: var(--muted-gray); margin-top: 6px; display: none; }
+
   /* Success state */
   .success-panel {
     display: none; text-align: center; padding: 48px 32px;
@@ -394,6 +404,11 @@
       <div class="aog-fine" id="aogFine"></div>
     </div>
 
+    <div class="fee-box" id="feeBox">
+      <label><input type="checkbox" id="coverFees" checked onchange="updateUI()"> <span>Add <span class="fee-amt" id="feeAmt">$0</span> so 100% of my gift reaches the artists and studios</span></label>
+      <div class="fee-fine" id="feeFine"></div>
+    </div>
+
     <hr class="divider">
 
     <!-- Checkout form -->
@@ -451,6 +466,7 @@
     <div class="impact-summary" id="impactSummary">
       <div class="impact-summary-label">Your contribution</div>
       <div class="impact-summary-amount" id="summaryAmount">—</div>
+      <div class="impact-summary-fee" id="summaryFee"></div>
       <div class="impact-summary-desc">Every contribution helps make the exhibition possible.</div>
     </div>
 
@@ -584,7 +600,10 @@
 
   // ── THE ART OF GIVING ── (rule comes from /api/art-of-giving so the page matches the receipt)
   let AOG = { everyUsd: 1000, cardUsd: 150 };
+  // Card-fee rate comes from the same endpoint (single source: api/_fees.js). Until it loads, the fee box stays hidden.
+  let FEES = null;
   fetch('/api/art-of-giving').then(r => r.json()).then(j => {
+    if (j && j.fees && j.fees.pct >= 0 && j.fees.fixedCents >= 0) { FEES = j.fees; updateUI(); }
     if (j && j.everyUsd && j.cardUsd) {
       AOG = j;
       document.getElementById('aogHint').innerHTML = `<b>The Art of Giving:</b> every ${formatAmount(AOG.everyUsd)} you give comes back as a ${formatAmount(AOG.cardUsd)} Open Invitational gift card, good on any original work.`;
@@ -596,39 +615,66 @@
     return n > 0 ? n * AOG.cardUsd : 0;
   }
   function money2(n) { return '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
+  // Gross-up so the gift arrives in full: total = (gift + fixed) / (1 - pct), to the cent. Same formula as the server.
+  function feeFor(gift) {
+    if (!FEES || !gift) return 0;
+    const g = Math.round(gift * 100);
+    return (Math.round((g + FEES.fixedCents) / (1 - FEES.pct)) - g) / 100;
+  }
+  function coveringFees() { return !!FEES && document.getElementById('coverFees').checked; }
+  function totalFor(gift) { return gift ? Math.round((gift + (coveringFees() ? feeFor(gift) : 0)) * 100) / 100 : 0; }
+  function updateFees(gift) {
+    const box = document.getElementById('feeBox');
+    const fee = feeFor(gift);
+    if (!fee) { box.classList.remove('visible'); return 0; }
+    box.classList.add('visible');
+    document.getElementById('feeAmt').textContent = money2c(fee);
+    document.getElementById('feeFine').innerHTML = coveringFees()
+      ? `Covers the card processing fee, so your full ${money2(gift)} goes to the work. Total <b>${money2c(gift + fee)}</b>.`
+      : `Card processing takes about ${money2c(fee)} of your ${money2(gift)} gift.`;
+    return coveringFees() ? fee : 0;
+  }
+  function money2c(n) { return '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function updateAog(amount) {
-    const card = aogCard(amount);
+    const card = aogCard(amount); // on the gift BEFORE any fee: the fee never moves someone into a higher card tier
+    const total = totalFor(amount);
     const box = document.getElementById('aogBox');
     const hint = document.getElementById('aogHint');
     if (!card) { box.classList.remove('visible'); hint.style.display = ''; return 0; }
     box.classList.add('visible'); hint.style.display = 'none';
-    const ded = Math.round((amount - card) * 100) / 100;
+    const ded = Math.round((total - card) * 100) / 100;
     document.getElementById('aogText').innerHTML = `Your ${money2(amount)} gift earns a <b>${money2(card)} Open Invitational gift card</b>, emailed to you with your receipt. It never expires.`;
     document.getElementById('aogOptLabel').textContent = `Email me my ${money2(card)} gift card`;
     const on = document.getElementById('aogOptIn').checked;
     document.getElementById('aogFine').textContent = on
-      ? `The ${money2(card)} gift card is a thank-you benefit; the tax-deductible portion of your ${money2(amount)} gift is ${money2(ded)}.`
-      : `No card: your full ${money2(amount)} gift is tax-deductible.`;
+      ? `The ${money2(card)} gift card is a thank-you benefit; the tax-deductible portion of your ${money2(total)} gift is ${money2(ded)}.`
+      : `No card: your full ${money2(total)} gift is tax-deductible.`;
     return on ? card : 0;
   }
 
   function updateUI() {
     const amount = getAmount();
+    const fee = updateFees(amount);
     updateAog(amount);
     const btn = document.getElementById('payBtn');
     const label = document.getElementById('btnLabel');
     const summary = document.getElementById('summaryAmount');
+    const total = totalFor(amount);
 
-    summary.textContent = amount ? formatAmount(amount) : '—';
+    summary.textContent = amount ? (fee ? money2c(total) : formatAmount(amount)) : '—';
+    const sf = document.getElementById('summaryFee');
+    sf.textContent = fee ? `${formatAmount(amount)} gift + ${money2c(fee)} to cover fees` : '';
+    sf.style.display = fee ? 'block' : 'none';
 
     if (!amount) {
       btn.disabled = true;
       label.textContent = 'Select an amount to continue';
     } else {
       btn.disabled = false;
-      label.textContent = `Give ${formatAmount(amount)}`;
+      label.textContent = giveLabel();
     }
   }
+  function giveLabel() { const a = getAmount(); return a ? `Give ${coveringFees() && feeFor(a) ? money2c(totalFor(a)) : formatAmount(a)}` : 'Select an amount to continue'; }
 
   // ── PAYMENT ──
   // NOTE: For production, Payment Intent creation must happen server-side.
@@ -674,7 +720,8 @@
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          amount: cents,
+          amount: cents,                 // the GIFT; the server adds the fee itself
+          coverFees: coveringFees(),
           giftCard: document.getElementById('aogOptIn').checked,
           email: email,
           name: (firstName + ' ' + lastName).trim()
@@ -699,7 +746,7 @@
       if (result.error) {
         document.getElementById('cardError').textContent = result.error.message;
         btn.disabled = false;
-        label.textContent = `Give ${formatAmount(amount)}`;
+        label.textContent = giveLabel();
         spinner.classList.remove('visible');
       } else {
         const earned = Number(data.giftCardCents || 0) / 100;
@@ -714,7 +761,7 @@
     } catch (err) {
       document.getElementById('cardError').textContent = err.message;
       btn.disabled = false;
-      label.textContent = `Give ${formatAmount(amount)}`;
+      label.textContent = giveLabel();
       spinner.classList.remove('visible');
     }
   }

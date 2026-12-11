@@ -28,10 +28,27 @@ function receiptLine(amountCents, cardCents) {
     usd(amountCents) + ' gift is ' + usd(amountCents - cardCents) + '.';
 }
 
-/** PaymentIntent description (it prints on Stripe's emailed receipt). */
-function description(amountCents, cardCents) {
-  if (!cardCents) return DESCRIPTION_NO_BENEFIT;
-  return 'Donation to Open Universe Inc., a 501(c)(3) (EIN ' + EIN + '). ' + receiptLine(amountCents, cardCents) +
+/** "Gift $1,000 + $30.18 added to cover card processing fees = $1,030.18 donated." (empty when no fee was added) */
+function feeLine(giftCents, feeCents) {
+  if (!feeCents) return '';
+  return 'Gift ' + usd(giftCents) + ' + ' + usd(feeCents) + ' added to cover card processing fees = ' +
+    usd(giftCents + feeCents) + ' donated.';
+}
+
+/**
+ * PaymentIntent description (it prints on Stripe's emailed receipt).
+ * totalCents = everything charged (gift + any fee the donor chose to cover; all of it is the donation).
+ * cardCents  = Art of Giving card value (computed on the gift BEFORE the fee). Deductible = total - card.
+ */
+function description(totalCents, cardCents, opts = {}) {
+  const fee = Math.round(Number(opts.feeCents) || 0);
+  const gift = fee ? totalCents - fee : totalCents;
+  const fl = feeLine(gift, fee);
+  if (!cardCents) {
+    return fl ? 'Tax-deductible donation to Open Universe Inc., a 501(c)(3) (EIN ' + EIN + '). ' + fl +
+      ' No goods or services were provided in exchange for this contribution.' : DESCRIPTION_NO_BENEFIT;
+  }
+  return 'Donation to Open Universe Inc., a 501(c)(3) (EIN ' + EIN + '). ' + (fl ? fl + ' ' : '') + receiptLine(totalCents, cardCents) +
     ' The Art of Giving: your Open Invitational gift card is emailed to you separately and never expires.';
 }
 
@@ -59,4 +76,4 @@ function verifyStripe(raw, header, secret, tolerance = 300) {
 
 const keyMode = (k) => (/^(sk|rk)_live_/.test(k || '') ? 'live' : /^(sk|rk)_test_/.test(k || '') ? 'test' : 'none');
 
-module.exports = { ART_OF_GIVING, EIN, DESCRIPTION_NO_BENEFIT, usd, cardCentsFor, receiptLine, description, issueUrl, sharedSecret, sign, verifyStripe, keyMode };
+module.exports = { ART_OF_GIVING, EIN, DESCRIPTION_NO_BENEFIT, usd, cardCentsFor, receiptLine, feeLine, description, issueUrl, sharedSecret, sign, verifyStripe, keyMode };

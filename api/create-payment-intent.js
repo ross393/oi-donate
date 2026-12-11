@@ -4,6 +4,10 @@
 // api/_art-of-giving.js) unless the donor declines it. The receipt wording (PaymentIntent description) then states the
 // card's value and the deductible portion; the card itself is issued by api/stripe-webhook.js once the payment succeeds.
 const aog = require('./_art-of-giving');
+const fees = require('./_fees');
+// Cover the fees (Dec 2026): the page sends the GIFT in `amount` and `coverFees`; the fee is computed HERE (never trusted
+// from the browser) and added to the charge. The Art of Giving card is computed on the gift BEFORE the fee, so the fee can
+// never push a donor into a higher card tier. Deductible = total charged - card value.
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
@@ -11,24 +15,33 @@ const CORS = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
-function buildParams({ amount, email, name, giftCard }) {
-  const cents = Math.round(amount);
-  const card = giftCard === false ? 0 : aog.cardCentsFor(cents);
+function buildParams({ amount, email, name, giftCard, coverFees }) {
+  const gift = Math.round(amount);
+  const fee = coverFees === true ? fees.feeCentsFor(gift) : 0;
+  const total = gift + fee;
+  const card = giftCard === false ? 0 : aog.cardCentsFor(gift); // on the gift, never on gift + fee
   const p = {
-    amount: String(cents),
+    amount: String(total),
     currency: 'usd',
-    description: aog.description(cents, card),
+    description: aog.description(total, card, { feeCents: fee }),
     statement_descriptor_suffix: 'DONATION', // shows as "OU* DONATION"
-    metadata: { type: 'donation' },
+    metadata: {
+      type: 'donation',
+      gift_cents: String(gift),
+      fee_covered_cents: String(fee),
+      total_cents: String(total),
+      cover_fees: fee ? 'true' : 'false',
+    },
   };
+  if (fee) p.metadata.fee_rate = +(fees.STRIPE_CARD_FEE.pct * 100).toFixed(3) + '% + ' + fees.STRIPE_CARD_FEE.fixedCents + 'c';
   if (email) p.receipt_email = email;
   if (name) p.metadata.donor_name = String(name).slice(0, 200);
   if (email) p.metadata.donor_email = String(email).slice(0, 200);
   if (card) {
     p.metadata.program = 'art_of_giving';
     p.metadata.aog_card_cents = String(card);
-    p.metadata.aog_deductible_cents = String(cents - card);
-  } else if (aog.cardCentsFor(cents)) {
+    p.metadata.aog_deductible_cents = String(total - card);
+  } else if (aog.cardCentsFor(gift)) {
     p.metadata.aog_declined = 'true'; // qualified, donor chose the full deduction instead
   }
   return p;
@@ -52,13 +65,13 @@ module.exports = async (req, res) => {
   try {
     let body = req.body;
     if (typeof body === 'string') body = JSON.parse(body || '{}');
-    const { amount, email, name, giftCard } = body || {};
+    const { amount, email, name, giftCard, coverFees } = body || {};
 
     if (!amount || amount < 100) {
       return res.status(400).json({ error: 'Invalid amount.' });
     }
 
-    const params = buildParams({ amount, email, name, giftCard });
+    const params = buildParams({ amount, email, name, giftCard, coverFees });
 
     // Preview-only dry run: return the params without calling Stripe (used by the Art of Giving test).
     if (req.query && req.query.dry === '1' && process.env.VERCEL_ENV !== 'production') {
@@ -66,6 +79,10 @@ module.exports = async (req, res) => {
     }
 
     const secretKey = process.env.STRIPE_SECRET_KEY;
+    // Safety: a Vercel PREVIEW never makes a live charge (the Preview env currently holds the live donation key).
+    if (process.env.VERCEL_ENV === 'preview' && aog.keyMode(secretKey) === 'live') {
+      return res.status(403).json({ error: 'Preview site: live payments are turned off here. Nothing was charged.' });
+    }
     const response = await fetch('https://api.stripe.com/v1/payment_intents', {
       method: 'POST',
       headers: {
@@ -80,7 +97,7 @@ module.exports = async (req, res) => {
       throw new Error((data.error && data.error.message) || 'Stripe error');
     }
 
-    return res.status(200).json({ clientSecret: data.client_secret, giftCardCents: Number(params.metadata.aog_card_cents || 0) });
+    return res.status(200).json({ clientSecret: data.client_secret, giftCardCents: Number(params.metadata.aog_card_cents || 0), giftCents: Number(params.metadata.gift_cents), feeCents: Number(params.metadata.fee_covered_cents), totalCents: Number(params.amount) });
   } catch (err) {
     console.error('Error:', err);
     return res.status(500).json({ error: err.message });
