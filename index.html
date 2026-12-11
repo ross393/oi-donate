@@ -214,6 +214,16 @@
     margin-top: 10px; min-height: 18px;
   }
 
+  /* The Art of Giving perk */
+  .aog-hint { margin: 14px 0 0; font-size: 13px; line-height: 1.5; color: var(--muted-gray); }
+  .aog-hint b { color: var(--black); }
+  .aog-box { display: none; margin: 16px 0 0; padding: 14px 16px; border: 1.5px solid var(--black); border-radius: 10px; font-size: 14px; line-height: 1.5; }
+  .aog-box.visible { display: block; }
+  .aog-box .aog-title { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; font-weight: 700; margin-bottom: 6px; }
+  .aog-box label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; margin-top: 10px; }
+  .aog-box input { margin-top: 3px; width: 16px; height: 16px; flex: none; }
+  .aog-box .aog-fine { font-size: 12px; color: var(--muted-gray); margin-top: 8px; }
+
   /* Success state */
   .success-panel {
     display: none; text-align: center; padding: 48px 32px;
@@ -367,12 +377,20 @@
       <button class="amount-btn" data-amount="500" onclick="selectAmount(this)">$500</button>
       <button class="amount-btn" data-amount="1000" onclick="selectAmount(this)">$1,000</button>
     </div>
+    <p class="aog-hint" id="aogHint"><b>The Art of Giving:</b> every $1,000 you give comes back as a $150 Open Invitational gift card, good on any original work.</p>
     <div class="custom-row">
       <button class="custom-btn" id="customBtn" onclick="selectCustom()">+ Enter a custom amount</button>
       <div class="custom-input-wrap">
         <span class="currency-symbol">$</span>
         <input type="number" class="custom-input" id="customInput" placeholder="0" min="1" oninput="onCustomInput(this)">
       </div>
+    </div>
+
+    <div class="aog-box" id="aogBox">
+      <div class="aog-title">The Art of Giving</div>
+      <div id="aogText"></div>
+      <label><input type="checkbox" id="aogOptIn" checked onchange="updateUI()"> <span id="aogOptLabel">Email me my gift card</span></label>
+      <div class="aog-fine" id="aogFine"></div>
     </div>
 
     <hr class="divider">
@@ -421,6 +439,7 @@
       <div class="success-icon">✦</div>
       <div class="success-headline">Thank you for your support.</div>
       <div class="success-body">Your contribution helps make Open Invitational possible.<br>A receipt for your tax records is on its way to your email.</div>
+      <div class="success-body" id="aogSuccess" style="display:none;margin-top:14px;"></div>
     </div>
 
   </div>
@@ -562,8 +581,38 @@
     return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 0 });
   }
 
+  // ── THE ART OF GIVING ── (rule comes from /api/art-of-giving so the page matches the receipt)
+  let AOG = { everyUsd: 1000, cardUsd: 150 };
+  fetch('/api/art-of-giving').then(r => r.json()).then(j => {
+    if (j && j.everyUsd && j.cardUsd) {
+      AOG = j;
+      document.getElementById('aogHint').innerHTML = `<b>The Art of Giving:</b> every ${formatAmount(AOG.everyUsd)} you give comes back as a ${formatAmount(AOG.cardUsd)} Open Invitational gift card, good on any original work.`;
+      updateUI();
+    }
+  }).catch(() => {});
+  function aogCard(amount) {
+    const n = Math.floor((Number(amount) || 0) / AOG.everyUsd);
+    return n > 0 ? n * AOG.cardUsd : 0;
+  }
+  function money2(n) { return '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
+  function updateAog(amount) {
+    const card = aogCard(amount);
+    const box = document.getElementById('aogBox');
+    if (!card) { box.classList.remove('visible'); return 0; }
+    box.classList.add('visible');
+    const ded = Math.round((amount - card) * 100) / 100;
+    document.getElementById('aogText').innerHTML = `Your ${money2(amount)} gift earns a <b>${money2(card)} Open Invitational gift card</b>, emailed to you with your receipt. It never expires.`;
+    document.getElementById('aogOptLabel').textContent = `Email me my ${money2(card)} gift card`;
+    const on = document.getElementById('aogOptIn').checked;
+    document.getElementById('aogFine').textContent = on
+      ? `The ${money2(card)} gift card is a thank-you benefit; the tax-deductible portion of your ${money2(amount)} gift is ${money2(ded)}.`
+      : `No card: your full ${money2(amount)} gift is tax-deductible.`;
+    return on ? card : 0;
+  }
+
   function updateUI() {
     const amount = getAmount();
+    updateAog(amount);
     const btn = document.getElementById('payBtn');
     const label = document.getElementById('btnLabel');
     const summary = document.getElementById('summaryAmount');
@@ -624,6 +673,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           amount: cents,
+          giftCard: document.getElementById('aogOptIn').checked,
           email: email,
           name: (firstName + ' ' + lastName).trim()
         })
@@ -650,6 +700,12 @@
         label.textContent = `Give ${formatAmount(amount)}`;
         spinner.classList.remove('visible');
       } else {
+        const earned = Number(data.giftCardCents || 0) / 100;
+        if (earned) {
+          const el = document.getElementById('aogSuccess');
+          el.innerHTML = `Your ${money2(earned)} Open Invitational gift card is on its way to <b>${email.replace(/[<>&"]/g, '')}</b>. Spend it on any work at <a href="https://openinvitational.org" target="_blank" rel="noopener">openinvitational.org</a>.`;
+          el.style.display = 'block';
+        }
         document.getElementById('checkoutForm').style.display = 'none';
         document.getElementById('successPanel').classList.add('visible');
       }
