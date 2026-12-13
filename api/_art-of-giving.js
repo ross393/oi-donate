@@ -1,4 +1,4 @@
-// "The Art of Giving" (Dec 2026, Ross approved): each FULL $1,000 given earns a $150 Open Invitational e-gift card as a
+// "The Open Gift" (Dec 2026, Ross approved): each FULL $1,000 given earns a $150 Open Invitational e-gift card as a
 // thank-you benefit. Under $1,000 earns no card. $2,500 -> $300 card. The card never expires.
 // THE RULE LIVES HERE, IN ONE CONSTANT. The donate page, the Stripe receipt wording and the card amount all read it.
 // (openinvitational.org issues whatever amount this site signs for, capped at 20% of the gift.)
@@ -38,7 +38,7 @@ function feeLine(giftCents, feeCents) {
 /**
  * PaymentIntent description (it prints on Stripe's emailed receipt).
  * totalCents = everything charged (gift + any fee the donor chose to cover; all of it is the donation).
- * cardCents  = Art of Giving card value (computed on the gift BEFORE the fee). Deductible = total - card.
+ * cardCents  = Open Gift card value (computed on the gift BEFORE the fee). Deductible = total - card.
  */
 function description(totalCents, cardCents, opts = {}) {
   const fee = Math.round(Number(opts.feeCents) || 0);
@@ -49,7 +49,7 @@ function description(totalCents, cardCents, opts = {}) {
       ' No goods or services were provided in exchange for this contribution.' : DESCRIPTION_NO_BENEFIT;
   }
   return 'Donation to Open Universe Inc., a 501(c)(3) (EIN ' + EIN + '). ' + (fl ? fl + ' ' : '') + receiptLine(totalCents, cardCents) +
-    ' The Art of Giving: your Open Invitational gift card is emailed to you separately and never expires.';
+    ' The Open Gift: your Open Invitational gift card is emailed to you separately and never expires.';
 }
 
 /** Where to ask openinvitational.org for the card, and the shared secret both sides hold. */

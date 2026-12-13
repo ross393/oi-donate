@@ -1,12 +1,12 @@
 // Vercel serverless function: creates a Stripe PaymentIntent for the
 // on-page Stripe Elements card form. Ported from netlify/functions/create-payment-intent.js.
-// The Art of Giving (Dec 2026): gifts of $1,000+ earn an Open Invitational gift card ($150 per full $1,000, see
+// The Open Gift (Dec 2026): gifts of $1,000+ earn an Open Invitational gift card ($150 per full $1,000, see
 // api/_art-of-giving.js) unless the donor declines it. The receipt wording (PaymentIntent description) then states the
 // card's value and the deductible portion; the card itself is issued by api/stripe-webhook.js once the payment succeeds.
 const aog = require('./_art-of-giving');
 const fees = require('./_fees');
 // Cover the fees (Dec 2026): the page sends the GIFT in `amount` and `coverFees`; the fee is computed HERE (never trusted
-// from the browser) and added to the charge. The Art of Giving card is computed on the gift BEFORE the fee, so the fee can
+// from the browser) and added to the charge. The Open Gift card is computed on the gift BEFORE the fee, so the fee can
 // never push a donor into a higher card tier. Deductible = total charged - card value.
 
 const CORS = {
@@ -73,7 +73,7 @@ module.exports = async (req, res) => {
 
     const params = buildParams({ amount, email, name, giftCard, coverFees });
 
-    // Preview-only dry run: return the params without calling Stripe (used by the Art of Giving test).
+    // Preview-only dry run: return the params without calling Stripe (used by The Open Gift test).
     if (req.query && req.query.dry === '1' && process.env.VERCEL_ENV !== 'production') {
       return res.status(200).json({ dryRun: true, params });
     }

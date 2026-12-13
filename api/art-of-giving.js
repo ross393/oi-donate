@@ -1,4 +1,4 @@
-// Public: the Art of Giving rule and the card-fee rate for the donate page (so the page and the receipt read the same constant),
+// Public: The Open Gift rule and the card-fee rate for the donate page (so the page and the receipt read the same constant),
 // plus whether the feature is wired on this deployment (no secrets returned).
 const aog = require('./_art-of-giving');
 const fees = require('./_fees');

@@ -1,6 +1,6 @@
 // Stripe webhook for the Open Universe DONATION account.
 // Endpoint: https://donate.openinvitational.com/api/stripe-webhook   Event: payment_intent.succeeded
-// The Art of Giving: a succeeded donation whose metadata carries aog_card_cents gets its Open Invitational gift card
+// The Open Gift: a succeeded donation whose metadata carries aog_card_cents gets its Open Invitational gift card
 // issued by openinvitational.org (signed request, AOG_SHARED_SECRET). openinvitational.org is idempotent per payment,
 // so Stripe retries (any non-2xx here) can never issue a second card.
 // Env: DONATION_WEBHOOK_SECRET (whsec_ of this endpoint), AOG_SHARED_SECRET, AOG_ISSUE_URL (optional; default openinvitational.org).
@@ -30,7 +30,7 @@ module.exports = async (req, res) => {
   const md = pi.metadata || {};
   if (md.type !== 'donation') return res.status(200).json({ received: true, skipped: 'not a donation' });
   const card = Math.round(Number(md.aog_card_cents) || 0);
-  if (!card) return res.status(200).json({ received: true, skipped: md.aog_declined ? 'card declined by donor' : 'under the Art of Giving minimum' });
+  if (!card) return res.status(200).json({ received: true, skipped: md.aog_declined ? 'card declined by donor' : 'under The Open Gift minimum' });
   if (pi.status !== 'succeeded') return res.status(200).json({ received: true, skipped: 'not succeeded' });
   if (!aog.sharedSecret()) return res.status(500).json({ error: 'AOG_SHARED_SECRET not set' });
 
