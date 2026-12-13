@@ -8,9 +8,11 @@
 <meta name="theme-color" content="#221E1F">
 <link rel="icon" href="/assets/oi-icon.svg">
 <link rel="apple-touch-icon" href="/assets/oi-icon-180.png">
+<link rel="canonical" href="https://donate.openinvitational.org/">
+<meta property="og:url" content="https://donate.openinvitational.org/">
 <meta property="og:title" content="Donate · Open Invitational">
 <meta property="og:description" content="Support the artists and studios of Open Invitational. Every $1,000 you give comes back as a $150 gift card to spend on art.">
-<meta property="og:image" content="https://donate.openinvitational.com/assets/OI-3682.webp">
+<meta property="og:image" content="https://donate.openinvitational.org/assets/OI-3682.webp">
 <link rel="preload" href="/assets/jost-latin-700-italic.woff2" as="font" type="font/woff2" crossorigin>
 <script src="https://js.stripe.com/v3/"></script>
 <style>
@@ -296,7 +298,7 @@
     </div>
   </header>
 
-  <!-- THE ART OF GIVING (featured) -->
+  <!-- THE OPEN GIFT (featured) -->
   <section class="x-aog" id="art-of-giving" aria-labelledby="aog-h">
     <div class="x-wrap">
       <div class="x-aog__in">
@@ -560,7 +562,7 @@
     return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 0 });
   }
 
-  // ── THE ART OF GIVING ── (rule comes from /api/art-of-giving so the page matches the receipt)
+  // ── THE OPEN GIFT ── (rule comes from /api/art-of-giving so the page matches the receipt)
   let AOG = { everyUsd: 1000, cardUsd: 150 };
   // Card-fee rate comes from the same endpoint (single source: api/_fees.js). Until it loads, the fee box stays hidden.
   let FEES = null;

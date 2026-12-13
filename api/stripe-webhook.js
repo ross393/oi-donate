@@ -1,5 +1,5 @@
 // Stripe webhook for the Open Universe DONATION account.
-// Endpoint: https://donate.openinvitational.com/api/stripe-webhook   Event: payment_intent.succeeded
+// Endpoint: https://donate.openinvitational.org/api/stripe-webhook (donate.openinvitational.com/api/* still served, not redirected)   Event: payment_intent.succeeded
 // The Open Gift: a succeeded donation whose metadata carries aog_card_cents gets its Open Invitational gift card
 // issued by openinvitational.org (signed request, AOG_SHARED_SECRET). openinvitational.org is idempotent per payment,
 // so Stripe retries (any non-2xx here) can never issue a second card.
