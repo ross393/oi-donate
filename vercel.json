@@ -1,0 +1,10 @@
+{
+  "redirects": [
+    {
+      "source": "/((?!api/).*)",
+      "has": [{ "type": "host", "value": "donate.openinvitational.com" }],
+      "destination": "https://donate.openinvitational.org/$1",
+      "statusCode": 301
+    }
+  ]
+}
