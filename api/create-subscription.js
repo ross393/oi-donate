@@ -52,6 +52,7 @@ module.exports = async (req, res) => {
     const customer = await stripe('POST', '/customers', {
       email: em, name: b.metadata.donor_name || undefined,
       description: 'Monthly donor (donate.openinvitational.org)',
+      invoice_settings: { footer: b.params.description }, // the IRS wording prints on every monthly invoice and receipt
       metadata: { type: 'donation', recurring: 'monthly', source: 'donate.openinvitational.org' },
     });
     const sub = await stripe('POST', '/subscriptions', { customer: customer.id, ...b.params });
