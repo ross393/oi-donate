@@ -156,7 +156,7 @@
   .freq button[aria-pressed="true"] { background: #fff; color: var(--x-ink); }
   @media (max-width: 520px) { .freq { display: grid; width: 100%; } }
   .monthly-aog { display: none; margin: 0; font-size: 14px; line-height: 1.5; color: var(--x-mute); }
-  .monthly-aog.visible { display: block; }
+  .monthly-aog.visible { display: block; margin-bottom: 14px; }
   .monthly-aog label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
   .monthly-aog input { margin-top: 1px; width: 18px; height: 18px; flex: none; accent-color: var(--x-purple); cursor: pointer; }
   .monthly-aog b { color: #fff; }
@@ -170,7 +170,8 @@
   .manage-row { display: flex; gap: 8px; }
   .manage-row .form-input { min-height: 42px; }
   .manage-row .x-btn { min-height: 42px; flex: none; }
-  .manage-msg { margin-top: 8px !important; color: var(--x-teal-lt); min-height: 1em; }
+  .manage-msg { margin: 10px 0 0 !important; color: var(--x-teal-lt); }
+  .manage-msg:empty { display: none; }
   @media (max-width: 420px) { .manage-row { flex-direction: column; } }
   .success-manage { margin-top: 18px; }
   .success-manage .x-btn { color: var(--x-purple); }
