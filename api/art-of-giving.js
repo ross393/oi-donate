@@ -9,6 +9,6 @@ module.exports = async (req, res) => {
     cardUsd: aog.ART_OF_GIVING.cardUsd,
     fees: fees.STRIPE_CARD_FEE, // "cover the processing fees" rate (single source: api/_fees.js)
     configured: !!(process.env.DONATION_WEBHOOK_SECRET && aog.sharedSecret()),
-    stripeMode: aog.keyMode(process.env.STRIPE_SECRET_KEY),
+    stripeMode: aog.keyMode(require('./_stripe').secretKey()),
   });
 };

@@ -5,6 +5,7 @@
 // card's value and the deductible portion; the card itself is issued by api/stripe-webhook.js once the payment succeeds.
 const aog = require('./_art-of-giving');
 const fees = require('./_fees');
+const stripeCfg = require('./_stripe'); // previews use the Stripe TEST keys when set (never a live charge on a preview)
 // Cover the fees (Dec 2026): the page sends the GIFT in `amount` and `coverFees`; the fee is computed HERE (never trusted
 // from the browser) and added to the charge. The Open Gift card is computed on the gift BEFORE the fee, so the fee can
 // never push a donor into a higher card tier. Deductible = total charged - card value.
@@ -78,9 +79,9 @@ module.exports = async (req, res) => {
       return res.status(200).json({ dryRun: true, params });
     }
 
-    const secretKey = process.env.STRIPE_SECRET_KEY;
-    // Safety: a Vercel PREVIEW never makes a live charge (the Preview env currently holds the live donation key).
-    if (process.env.VERCEL_ENV === 'preview' && aog.keyMode(secretKey) === 'live') {
+    const secretKey = stripeCfg.secretKey();
+    // Safety: a Vercel PREVIEW never makes a live charge (the Preview env holds the live donation key too).
+    if (stripeCfg.liveBlocked()) {
       return res.status(403).json({ error: 'Preview site: live payments are turned off here. Nothing was charged.' });
     }
     const response = await fetch('https://api.stripe.com/v1/payment_intents', {

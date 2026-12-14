@@ -149,6 +149,32 @@
 
   .divider { display: none; }
 
+  /* One-time / Monthly switch */
+  .freq { display: inline-grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin: 0 0 18px; border-radius: 999px; border: 1px solid var(--x-line-2); background: rgba(255,255,255,.04); }
+  .freq button { min-height: 40px; padding: 0 22px; border: 0; border-radius: 999px; background: none; color: var(--x-mute); font-size: 14px; font-weight: 600; white-space: nowrap; transition: background .15s, color .15s; }
+  .freq button:hover { color: #fff; }
+  .freq button[aria-pressed="true"] { background: #fff; color: var(--x-ink); }
+  @media (max-width: 520px) { .freq { display: grid; width: 100%; } }
+  .monthly-aog { display: none; margin: 0; font-size: 14px; line-height: 1.5; color: var(--x-mute); }
+  .monthly-aog.visible { display: block; }
+  .monthly-aog label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+  .monthly-aog input { margin-top: 1px; width: 18px; height: 18px; flex: none; accent-color: var(--x-purple); cursor: pointer; }
+  .monthly-aog b { color: #fff; }
+
+  /* Manage a monthly gift */
+  .manage { margin-top: 14px; text-align: center; font-size: 13px; color: var(--x-mute); scroll-margin-top: 96px; }
+  .manage-link { background: none; border: 0; padding: 0; color: #fff; font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+  .manage-form { display: none; margin: 12px auto 0; max-width: 420px; text-align: left; padding: 14px 16px; border: 1px solid var(--x-line); border-radius: 14px; background: var(--x-ink-2); }
+  .manage-form.visible { display: block; }
+  .manage-form p { margin: 0 0 10px; font-size: 13px; line-height: 1.45; }
+  .manage-row { display: flex; gap: 8px; }
+  .manage-row .form-input { min-height: 42px; }
+  .manage-row .x-btn { min-height: 42px; flex: none; }
+  .manage-msg { margin-top: 8px !important; color: var(--x-teal-lt); min-height: 1em; }
+  @media (max-width: 420px) { .manage-row { flex-direction: column; } }
+  .success-manage { margin-top: 18px; }
+  .success-manage .x-btn { color: var(--x-purple); }
+
   .form-row { margin-bottom: 14px; }
   .form-label { display: block; font: 600 12px/1.2 var(--x-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--x-mute); margin-bottom: 6px; }
   .form-input { width: 100%; min-height: 46px; border-radius: 10px; border: 1px solid var(--x-line-2); background: rgba(255,255,255,.04); color: #fff; font-size: 15px; padding: 8px 12px; outline: none; }
@@ -336,7 +362,11 @@
 
     <div class="x-set">
     <p class="section-label">1 · Choose your gift</p>
-    <div class="amount-grid">
+    <div class="freq" role="group" aria-label="How often">
+      <button type="button" id="freqOnce" aria-pressed="true" onclick="setFrequency('once')">One-time</button>
+      <button type="button" id="freqMonthly" aria-pressed="false" onclick="setFrequency('monthly')">Monthly</button>
+    </div>
+    <div class="amount-grid" id="amountGrid">
       <button class="amount-btn" data-amount="100" onclick="selectAmount(this)">$100</button>
       <button class="amount-btn" data-amount="250" onclick="selectAmount(this)">$250</button>
       <button class="amount-btn" data-amount="500" onclick="selectAmount(this)">$500</button>
@@ -357,6 +387,8 @@
       <label><input type="checkbox" id="aogOptIn" checked onchange="updateUI()"> <span id="aogOptLabel">Email me my gift card</span></label>
       <div class="aog-fine" id="aogFine"></div>
     </div>
+
+    <p class="monthly-aog" id="monthlyAog"><label><input type="checkbox" id="monthlyAogOptIn" checked aria-label="Email me The Open Gift card when my monthly giving reaches $1,000"> <span id="monthlyAogText">Monthly donors get <b>The Open Gift</b> card once their giving reaches $1,000.</span></label></p>
 
     <div class="fee-box" id="feeBox">
       <label><input type="checkbox" id="coverFees" checked onchange="updateUI()"> <span>Add <span class="fee-amt" id="feeAmt">$0</span> so 100% of my gift reaches the artists and studios</span></label>
@@ -406,6 +438,17 @@
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
         Secured by Stripe · SSL encrypted
       </div>
+      <div class="manage" id="manage">
+        <button type="button" class="manage-link" onclick="toggleManage()">Manage a monthly gift</button>
+        <form class="manage-form" id="manageForm" onsubmit="return requestManage(event)">
+          <p id="manageIntro">Enter the email you give with. We'll email you a secure link to update your card or cancel.</p>
+          <div class="manage-row">
+            <input class="form-input" type="email" id="manageEmail" placeholder="jane@example.com" autocomplete="email" required aria-label="Email">
+            <button class="x-btn x-btn--white" type="submit" id="manageBtn">Email me a link</button>
+          </div>
+          <p class="manage-msg" id="manageMsg" role="status"></p>
+        </form>
+      </div>
       </div>
     </div>
 
@@ -413,8 +456,9 @@
     <div class="success-panel" id="successPanel">
       <div class="success-icon">✦</div>
       <div class="success-headline">Thank you for your support.</div>
-      <div class="success-body">Your contribution helps make Open Invitational possible.<br>A receipt for your tax records is on its way to your email.</div>
+      <div class="success-body" id="successBody">Your contribution helps make Open Invitational possible.<br>A receipt for your tax records is on its way to your email.</div>
       <div class="success-body" id="aogSuccess" style="display:none;margin-top:14px;"></div>
+      <div class="success-manage" id="successManage" style="display:none"><a class="x-btn x-btn--white" id="successManageLink" href="#" rel="noopener">Manage your monthly gift</a></div>
     </div>
 
   </div>
@@ -422,10 +466,10 @@
   <!-- RIGHT: SUMMARY -->
   <aside class="impact-col">
     <div class="impact-summary" id="impactSummary">
-      <div class="impact-summary-label">Your contribution</div>
+      <div class="impact-summary-label" id="summaryLabel">Your contribution</div>
       <div class="impact-summary-amount" id="summaryAmount">—</div>
       <div class="impact-summary-fee" id="summaryFee"></div>
-      <div class="impact-summary-desc">Every contribution helps make the exhibition possible.</div>
+      <div class="impact-summary-desc" id="summaryDesc">Every contribution helps make the exhibition possible.</div>
     </div>
     <figure class="x-photo"><img src="/assets/OI-5150.webp" alt="Open Invitational Miami 2026: smiling at the Studio Route 29 booth, showing a painting by one of the studio's artists" loading="lazy"></figure>
     <p class="x-photo-cap">Open Invitational Miami 2026 · Photo Logan Fazio</p>
@@ -496,7 +540,13 @@
 
 <script>
   // ── STRIPE INIT ──
-  const stripe = Stripe('pk_live_51TZYSB0R1ivhFbTaKd6mfiJrrsmVKxkA9m19xcWMdGKKhLjvWW3VF8SvicB0FEsraIaTaADj5vLWHnBvVIR5KbFm00X9a5Xery');
+  // donate.openinvitational.org always uses the live key; a Vercel preview asks /api/config (Stripe TEST keys when set there).
+  const PK_LIVE = 'pk_live_51TZYSB0R1ivhFbTaKd6mfiJrrsmVKxkA9m19xcWMdGKKhLjvWW3VF8SvicB0FEsraIaTaADj5vLWHnBvVIR5KbFm00X9a5Xery';
+  const PK = (() => {
+    if (/(^|\.)openinvitational\.(org|com)$/.test(location.hostname)) return PK_LIVE;
+    try { const x = new XMLHttpRequest(); x.open('GET', '/api/config', false); x.send(); const j = JSON.parse(x.responseText); return j.publishableKey || PK_LIVE; } catch (e) { return PK_LIVE; }
+  })();
+  const stripe = Stripe(PK);
   const elements = stripe.elements({
     fonts: []
   });
@@ -526,6 +576,29 @@
   // ── STATE ──
   let selectedAmount = null;
   let customValue = null;
+  // One-time or monthly. Monthly is a Stripe subscription (api/create-subscription.js), managed in the Stripe portal.
+  let frequency = 'once';
+  const AMOUNTS = { once: [100, 250, 500, 1000], monthly: [25, 50, 100, 250] };
+  const isMonthly = () => frequency === 'monthly';
+
+  function setFrequency(f, keepAmount) {
+    if (f !== 'once' && f !== 'monthly') return;
+    frequency = f;
+    document.getElementById('freqOnce').setAttribute('aria-pressed', f === 'once');
+    document.getElementById('freqMonthly').setAttribute('aria-pressed', f === 'monthly');
+    const prev = getAmount();
+    document.querySelectorAll('#amountGrid .amount-btn').forEach((b, i) => {
+      const a = AMOUNTS[f][i];
+      b.dataset.amount = a; b.textContent = formatAmount(a); b.classList.remove('selected');
+    });
+    paintPerks();
+    // keep the donor's choice when it exists in the new set (or as a custom amount)
+    if (selectedAmount === 'custom') { updateUI(); return; }
+    selectedAmount = null;
+    const same = prev && document.querySelector(`#amountGrid .amount-btn[data-amount="${prev}"]`);
+    if (same) { same.classList.add('selected'); selectedAmount = prev; }
+    updateUI();
+  }
 
   function selectAmount(btn) {
     document.querySelectorAll('.amount-btn').forEach(b => b.classList.remove('selected'));
@@ -580,11 +653,17 @@
     const every = AOG.everyUsd, card = AOG.cardUsd;
     const vals = { every: formatAmount(every), card: formatAmount(card), ded: formatAmount(every - card), pct: Math.round(card / every * 1000) / 10 + '%' };
     document.querySelectorAll('[data-aog]').forEach(el => { el.textContent = vals[el.dataset.aog]; });
+    paintPerks();
+  }
+  function paintPerks() {
     document.querySelectorAll('.amount-btn').forEach(b => {
-      if (Number(b.dataset.amount) >= every) b.dataset.perk = '+ ' + formatAmount(aogCard(Number(b.dataset.amount))) + ' card'; else delete b.dataset.perk;
+      if (!isMonthly() && Number(b.dataset.amount) >= AOG.everyUsd) b.dataset.perk = '+ ' + formatAmount(aogCard(Number(b.dataset.amount))) + ' card'; else delete b.dataset.perk;
     });
+    document.getElementById('monthlyAogText').innerHTML = `Monthly donors get <b>The Open Gift</b> card once their giving reaches ${formatAmount(AOG.everyUsd)}.`;
+    document.getElementById('monthlyAogOptIn').setAttribute('aria-label', `Email me The Open Gift card when my monthly giving reaches ${formatAmount(AOG.everyUsd)}`);
   }
   function pickArtOfGiving() {
+    if (isMonthly()) setFrequency('once');
     const btn = document.querySelector(`.amount-btn[data-amount="${AOG.everyUsd}"]`);
     if (btn) selectAmount(btn);
     else { selectCustom(); const i = document.getElementById('customInput'); i.value = AOG.everyUsd; onCustomInput(i); }
@@ -596,6 +675,9 @@
     n.classList.toggle('is-open', open); b.setAttribute('aria-expanded', open); b.textContent = open ? 'Close' : 'Menu';
   }
   document.addEventListener('click', e => { const d = document.querySelector('.x-dd'); if (d && !d.contains(e.target)) d.open = false; });
+  { const q = new URLSearchParams(location.search);
+    if (q.get('frequency') === 'monthly' || q.get('monthly') === '1' || location.hash === '#monthly') setTimeout(() => setFrequency('monthly'), 0);
+    if (location.hash === '#manage') setTimeout(() => openManage(q.get('manage')), 0); }
   if (location.hash === '#art-of-giving-1000' || new URLSearchParams(location.search).get('amount') === 'aog') setTimeout(pickArtOfGiving, 0);
 
   function aogCard(amount) {
@@ -617,9 +699,10 @@
     if (!fee) { box.classList.remove('visible'); return 0; }
     box.classList.add('visible');
     document.getElementById('feeAmt').textContent = money2c(fee);
+    const per = isMonthly() ? ' a month' : '';
     document.getElementById('feeFine').innerHTML = coveringFees()
-      ? `Covers the card processing fee, so your full ${money2(gift)} goes to the work. Total <b>${money2c(gift + fee)}</b>.`
-      : `Card processing takes about ${money2c(fee)} of your ${money2(gift)} gift.`;
+      ? `Covers the card processing fee, so your full ${money2(gift)} goes to the work${isMonthly() ? ' each month' : ''}. Total <b>${money2c(gift + fee)}</b>${per}.`
+      : `Card processing takes about ${money2c(fee)} of your ${money2(gift)} gift${isMonthly() ? ' each month' : ''}.`;
     return coveringFees() ? fee : 0;
   }
   function money2c(n) { return '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
@@ -628,6 +711,9 @@
     const total = totalFor(amount);
     const box = document.getElementById('aogBox');
     const hint = document.getElementById('aogHint');
+    // Monthly: no $150 offer on the gift itself; one line instead (card once cumulative monthly giving reaches $1,000).
+    document.getElementById('monthlyAog').classList.toggle('visible', isMonthly());
+    if (isMonthly()) { box.classList.remove('visible'); hint.style.display = 'none'; return 0; }
     if (!card) { box.classList.remove('visible'); hint.style.display = ''; return 0; }
     box.classList.add('visible'); hint.style.display = 'none';
     const ded = Math.round((total - card) * 100) / 100;
@@ -649,7 +735,9 @@
     const summary = document.getElementById('summaryAmount');
     const total = totalFor(amount);
 
-    summary.textContent = amount ? (fee ? money2c(total) : formatAmount(amount)) : '—';
+    summary.textContent = amount ? (fee ? money2c(total) : formatAmount(amount)) + (isMonthly() ? '/mo' : '') : '—';
+    document.getElementById('summaryLabel').textContent = isMonthly() ? 'Your monthly gift' : 'Your contribution';
+    document.getElementById('summaryDesc').textContent = isMonthly() ? 'Charged monthly. Change your card or cancel anytime.' : 'Every contribution helps make the exhibition possible.';
     const sf = document.getElementById('summaryFee');
     sf.textContent = fee ? `${formatAmount(amount)} gift + ${money2c(fee)} to cover fees` : '';
     sf.style.display = fee ? 'block' : 'none';
@@ -662,7 +750,7 @@
       label.textContent = giveLabel();
     }
   }
-  function giveLabel() { const a = getAmount(); return a ? `Give ${coveringFees() && feeFor(a) ? money2c(totalFor(a)) : formatAmount(a)}` : 'Select an amount to continue'; }
+  function giveLabel() { const a = getAmount(); return a ? `Give ${coveringFees() && feeFor(a) ? money2c(totalFor(a)) : formatAmount(a)}${isMonthly() ? ' monthly' : ''}` : 'Select an amount to continue'; }
 
   // ── PAYMENT ──
   // NOTE: For production, Payment Intent creation must happen server-side.
@@ -704,13 +792,14 @@
     // All amounts → serverless function (/api) + Stripe Elements card form
     try {
       const cents = Math.round(amount * 100);
-      const res = await fetch('/api/create-payment-intent', {
+      const monthlyGift = isMonthly();
+      const res = await fetch(monthlyGift ? '/api/create-subscription' : '/api/create-payment-intent', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           amount: cents,                 // the GIFT; the server adds the fee itself
           coverFees: coveringFees(),
-          giftCard: document.getElementById('aogOptIn').checked,
+          giftCard: document.getElementById(monthlyGift ? 'monthlyAogOptIn' : 'aogOptIn').checked,
           email: email,
           name: (firstName + ' ' + lastName).trim()
         })
@@ -737,6 +826,10 @@
         label.textContent = giveLabel();
         spinner.classList.remove('visible');
       } else {
+        if (monthlyGift) {
+          document.getElementById('successBody').innerHTML = `Your monthly gift of <b>${money2c(Number(data.totalCents || 0) / 100).replace('.00', '')}</b> is set up. Your first receipt is on its way to your email, and a new one comes each month.`;
+          if (data.manageUrl) { document.getElementById('successManageLink').href = data.manageUrl; document.getElementById('successManage').style.display = 'block'; }
+        }
         const earned = Number(data.giftCardCents || 0) / 100;
         if (earned) {
           const el = document.getElementById('aogSuccess');
@@ -752,6 +845,29 @@
       label.textContent = giveLabel();
       spinner.classList.remove('visible');
     }
+  }
+
+  // ── MANAGE A MONTHLY GIFT ── (emails a signed link; the portal never opens from a typed email)
+  function toggleManage() { const f = document.getElementById('manageForm'); f.classList.toggle('visible'); if (f.classList.contains('visible')) document.getElementById('manageEmail').focus(); }
+  function openManage(state) {
+    document.getElementById('manageForm').classList.add('visible');
+    if (state === 'expired') document.getElementById('manageIntro').textContent = 'That link has expired. Enter the email you give with and we\'ll send a new one.';
+    if (state === 'error') document.getElementById('manageIntro').textContent = 'Something went wrong opening your gift. Enter your email and we\'ll send a new link.';
+    document.getElementById('manage').scrollIntoView({ block: 'center' });
+  }
+  async function requestManage(e) {
+    e.preventDefault();
+    const email = document.getElementById('manageEmail').value.trim();
+    const msg = document.getElementById('manageMsg'), btn = document.getElementById('manageBtn');
+    if (!email) return false;
+    btn.disabled = true; msg.textContent = 'Sending…';
+    try {
+      const r = await fetch('/api/manage-request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) });
+      const j = await r.json();
+      msg.textContent = r.ok ? j.message : (j.error || 'Please try again.');
+    } catch (err) { msg.textContent = 'Please try again.'; }
+    btn.disabled = false;
+    return false;
   }
 
   function scrollToCard() {
