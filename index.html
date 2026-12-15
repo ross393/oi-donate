@@ -245,6 +245,14 @@
   .x-views img { width: 100%; height: 100%; object-fit: cover; display: block; }
   @media (max-width: 700px) { .x-views { grid-template-columns: 1fr 1fr; } .x-views figure:first-child { grid-column: span 2; } }
 
+  .x-ways { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+  .x-ways li { padding: 22px; border-radius: 16px; border: 1px solid var(--x-line); background: var(--x-ink-2); min-width: 0; overflow-wrap: anywhere; }
+  .x-ways h3 { font: 700 18px/1.25 var(--x-sans); margin: 0 0 10px; }
+  .x-ways p { margin: 0 0 10px; color: var(--x-mute); font-size: 14px; }
+  .x-ways p:last-child { margin-bottom: 0; }
+  .x-ways address { font-style: normal; color: #fff; font-size: 14px; line-height: 1.55; margin: 0 0 10px; }
+  .x-ways a { color: var(--x-teal-lt); }
+
   .x-band { display: flex; justify-content: space-between; align-items: center; gap: 24px; flex-wrap: wrap; padding: clamp(24px, 4vw, 48px); border-radius: 24px; background: var(--x-purple); }
   .x-band h2 { font-size: clamp(36px, 5.6vw, 80px); margin: 0 0 10px; }
   .x-band p { margin: 0; font-size: 18px; max-width: 46ch; }
@@ -499,6 +507,32 @@
         <figure><img src="/assets/OI-5124.webp" alt="Open Invitational Miami 2026: big smiles and a new painting at the Studio Route 29 booth, Frenchtown, NJ" loading="lazy"></figure>
         <figure><img src="/assets/OI-3682.webp" alt="Open Invitational Miami 2026: a visitor at The Living Museum booth, Queens, NY" loading="lazy"></figure>
       </div>
+    </div>
+  </section>
+
+  <!-- OTHER WAYS TO GIVE -->
+  <section class="x-sec" id="other-ways" aria-labelledby="ways-h">
+    <div class="x-wrap">
+      <div class="x-sec__head">
+        <h2 id="ways-h" class="x-display">Other ways to give</h2>
+        <p class="x-mute">Open Universe Inc is a 501(c)(3) nonprofit, EIN 33-1595908.</p>
+      </div>
+      <ul class="x-ways">
+        <li>
+          <h3>Give by check</h3>
+          <p>Make checks payable to &ldquo;Open Universe Inc&rdquo; and mail to:</p>
+          <address>Open Universe Inc<br>90 NE 32nd St, Apt 301<br>Miami, FL 33137</address>
+          <p>Please include your email so we can send your tax receipt.</p>
+        </li>
+        <li>
+          <h3>Give stock</h3>
+          <p>We accept gifts of appreciated stock through our brokerage. Email <a href="mailto:info@openinvitational.org?subject=Gift%20of%20stock">info@openinvitational.org</a> and we&rsquo;ll send transfer instructions.</p>
+        </li>
+        <li>
+          <h3>Give crypto</h3>
+          <p>Email <a href="mailto:info@openinvitational.org?subject=Gift%20of%20cryptocurrency">info@openinvitational.org</a> to arrange a gift of cryptocurrency.</p>
+        </li>
+      </ul>
     </div>
   </section>
 
