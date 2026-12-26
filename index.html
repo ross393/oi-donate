@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Donate · Open Invitational</title>
-<meta name="description" content="Support Open Invitational: original contemporary art by artists with disabilities working in supportive studios. Give $1,000 and get a $150 Open Invitational gift card to spend on art.">
+<meta name="description" content="Support Open Invitational: original contemporary art by artists with disabilities working in supportive studios. Your gift helps keep Open Invitational free for artists, studios, and the public.">
 <meta name="theme-color" content="#221E1F">
 <link rel="icon" href="/assets/oi-icon.svg">
 <link rel="apple-touch-icon" href="/assets/oi-icon-180.png">
 <link rel="canonical" href="https://donate.openinvitational.org/">
 <meta property="og:url" content="https://donate.openinvitational.org/">
 <meta property="og:title" content="Donate · Open Invitational">
-<meta property="og:description" content="Support the artists and studios of Open Invitational. Every $1,000 you give comes back as a $150 gift card to spend on art.">
+<meta property="og:description" content="Support the artists and studios of Open Invitational. Help keep Open Invitational free for artists, studios, and the public.">
 <meta property="og:image" content="https://donate.openinvitational.org/assets/OI-3682.webp">
 <link rel="preload" href="/assets/jost-latin-700-italic.woff2" as="font" type="font/woff2" crossorigin>
 <script src="https://js.stripe.com/v3/"></script>
@@ -98,7 +98,10 @@
   .x-hero__lede { font-size: clamp(18px, 2.2vw, 26px); line-height: 1.3; max-width: 40ch; margin: clamp(24px, 4vw, 40px) 0 0; }
   .x-hero__cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 32px; }
 
-  /* ── The Open Gift (featured) ── */
+  /* Small link to The Open Gift, which lives on openinvitational.org/gift-cards (Ross, Dec 26 2026: /donate is a straight donate page) */
+  .x-aog-line { margin: 18px 0 0; font-size: 15px; color: var(--x-mute); }
+  .x-aog-line a { color: #fff; font-weight: 600; }
+  /* ── The Open Gift (featured; section moved to openinvitational.org/gift-cards Dec 26 2026, styles unused) ── */
   .x-aog { padding: 0 0 clamp(40px, 6vw, 72px); }
   .x-aog__in { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: clamp(24px, 4vw, 56px); align-items: center; padding: clamp(24px, 4vw, 48px); border-radius: 24px; background: radial-gradient(circle at 92% 8%, rgba(79,198,204,.45), rgba(79,198,204,0) 42%), radial-gradient(circle at 0% 100%, rgba(34,30,31,.5), rgba(34,30,31,0) 55%), var(--x-purple); }
   .x-aog__in::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 1px solid rgba(255,255,255,.22); pointer-events: none; }
@@ -328,38 +331,10 @@
       <p class="x-hero__lede">Help keep Open Invitational free for artists, studios, and the public. Your gift supports artists with disabilities working in supportive studios, and puts their work in front of collectors.</p>
       <div class="x-hero__cta">
         <a class="x-btn x-btn--purple" href="#give">Give now →</a>
-        <a class="x-btn" href="#art-of-giving">The Open Gift</a>
       </div>
+      <p class="x-aog-line">Looking for The Open Gift? <a href="https://openinvitational.org/gift-cards#open-gift">Give $1,000, get art →</a></p>
     </div>
   </header>
-
-  <!-- THE OPEN GIFT (featured) -->
-  <section class="x-aog" id="art-of-giving" aria-labelledby="aog-h">
-    <div class="x-wrap">
-      <div class="x-aog__in">
-        <div>
-          <p class="x-eyebrow">The Open Gift</p>
-          <h2 id="aog-h" class="x-display"><span>Give <span data-aog="every">$1,000</span>.</span><span class="x-outline">Get art.</span></h2>
-          <p class="x-aog__lede">Every <b data-aog="every">$1,000</b> you give comes back as a <b data-aog="card">$150</b> Open Invitational gift card to spend on original art: <b><span data-aog="pct">15%</span> back</b>, on any work at openinvitational.org.</p>
-          <ul class="x-aog__facts">
-            <li><span>On a <b data-aog="every">$1,000</b> gift, <b data-aog="ded">$850</b> is tax-deductible; the <span data-aog="card">$150</span> card is a thank-you benefit.</span></li>
-            <li><span>Prefer the full deduction? Untick the card box before you give and all of it is deductible.</span></li>
-            <li><span>Emailed with your receipt. It never expires. One card per full <span data-aog="every">$1,000</span>.</span></li>
-          </ul>
-          <div class="x-aog__cta">
-            <button type="button" class="x-btn x-btn--white" id="aogPick" onclick="pickArtOfGiving()">Give <span data-aog="every">$1,000</span> →</button>
-            <a class="x-btn" href="https://openinvitational.org/gift-cards" style="border-color:rgba(255,255,255,.6)">About gift cards</a>
-          </div>
-        </div>
-        <div class="x-aog__card" aria-hidden="true">
-          <p class="x-card-k">E-gift card · Thank you</p>
-          <p class="x-card-amt" data-aog="card">$150</p>
-          <span class="x-card-pct"><span data-aog="pct">15%</span> back</span>
-          <div class="x-card-foot"><img src="/assets/oi-wordmark-white.svg" alt=""><span>Spend it on<br>original art</span></div>
-        </div>
-      </div>
-    </div>
-  </section>
 
   <!-- GIVE -->
   <section id="give" aria-label="Give" style="scroll-margin-top:84px">
