@@ -5,7 +5,8 @@
 // card's value and the deductible portion; the card itself is issued by api/stripe-webhook.js once the payment succeeds.
 const aog = require('./_art-of-giving');
 const fees = require('./_fees');
-const stripeCfg = require('./_stripe'); // previews use the Stripe TEST keys when set (never a live charge on a preview)
+const stripeCfg = require('./_stripe');
+const guard = require('./_guard'); // card-testing brakes (Dec 29 2026) // previews use the Stripe TEST keys when set (never a live charge on a preview)
 // Cover the fees (Dec 2026): the page sends the GIFT in `amount` and `coverFees`; the fee is computed HERE (never trusted
 // from the browser) and added to the charge. The Open Gift card is computed on the gift BEFORE the fee, so the fee can
 // never push a donor into a higher card tier. Deductible = total charged - card value.
@@ -68,11 +69,16 @@ module.exports = async (req, res) => {
     if (typeof body === 'string') body = JSON.parse(body || '{}');
     const { amount, email, name, giftCard, coverFees } = body || {};
 
-    if (!amount || amount < 100) {
-      return res.status(400).json({ error: 'Invalid amount.' });
+    if (!amount || amount < guard.MIN_GIFT_CENTS) {
+      return res.status(400).json({ error: 'The minimum gift is $5.' });
     }
 
     const params = buildParams({ amount, email, name, giftCard, coverFees });
+    if (!(req.query && req.query.dry === '1' && process.env.VERCEL_ENV !== 'production')) {
+      const g = await guard.check(req, body);
+      if (!g.ok) { console.warn('[guard] blocked', g.reason); return res.status(g.status).json({ error: g.error }); }
+      if (g.ip) params.metadata.client_ip = g.ip;
+    }
 
     // Preview-only dry run: return the params without calling Stripe (used by The Open Gift test).
     if (req.query && req.query.dry === '1' && process.env.VERCEL_ENV !== 'production') {

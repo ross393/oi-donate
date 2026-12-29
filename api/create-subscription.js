@@ -4,9 +4,10 @@
 const fees = require('./_fees');
 const monthly = require('./_monthly');
 const { stripe, liveBlocked } = require('./_stripe');
+const guard = require('./_guard'); // card-testing brakes (Dec 29 2026)
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const MIN_CENTS = 100, MAX_CENTS = 2500000; // $1 to $25,000 a month
+const MIN_CENTS = guard.MIN_GIFT_CENTS, MAX_CENTS = 2500000; // $5 to $25,000 a month
 
 function buildSubscription({ amount, email, name, coverFees, giftCard }) {
   const gift = Math.round(amount);
@@ -42,18 +43,20 @@ module.exports = async (req, res) => {
     const { amount, email, name, coverFees, giftCard } = body || {};
     const em = String(email || '').trim().toLowerCase();
     if (!EMAIL_RE.test(em)) return res.status(400).json({ error: 'Please enter a valid email address.' });
-    if (!(amount >= MIN_CENTS) || amount > MAX_CENTS) return res.status(400).json({ error: 'Invalid amount.' });
+    if (!(amount >= MIN_CENTS) || amount > MAX_CENTS) return res.status(400).json({ error: amount < MIN_CENTS ? 'The minimum gift is $5.' : 'Invalid amount.' });
 
     const b = buildSubscription({ amount, email: em, name: String(name || '').trim(), coverFees, giftCard });
     if (req.query && req.query.dry === '1' && process.env.VERCEL_ENV !== 'production') return res.status(200).json({ dryRun: true, ...b });
     if (liveBlocked()) return res.status(403).json({ error: 'Preview site: live payments are turned off here. Nothing was charged.' });
+    const g = await guard.check(req, body);
+    if (!g.ok) { console.warn('[guard] blocked', g.reason); return res.status(g.status).json({ error: g.error }); }
 
     await monthly.ensureProduct();
     const customer = await stripe('POST', '/customers', {
       email: em, name: b.metadata.donor_name || undefined,
       description: 'Monthly donor (donate.openinvitational.org)',
       invoice_settings: { footer: b.params.description }, // the IRS wording prints on every monthly invoice and receipt
-      metadata: { type: 'donation', recurring: 'monthly', source: 'donate.openinvitational.org' },
+      metadata: { type: 'donation', recurring: 'monthly', source: 'donate.openinvitational.org', client_ip: g.ip || '' },
     });
     const sub = await stripe('POST', '/subscriptions', { customer: customer.id, ...b.params });
     const pi = sub.latest_invoice && sub.latest_invoice.payment_intent;

@@ -354,7 +354,7 @@
       <button class="custom-btn" id="customBtn" onclick="selectCustom()">+ Enter a custom amount</button>
       <div class="custom-input-wrap">
         <span class="currency-symbol">$</span>
-        <input type="number" class="custom-input" id="customInput" placeholder="0" min="1" oninput="onCustomInput(this)">
+        <input type="number" class="custom-input" id="customInput" placeholder="0" min="5" oninput="onCustomInput(this)">
       </div>
     </div>
 
@@ -393,6 +393,7 @@
       <div class="form-row" style="margin:0">
         <label class="form-label" for="email">Email</label>
         <input class="form-input" type="email" id="email" placeholder="jane@example.com" autocomplete="email">
+        <div aria-hidden="true" style="position:absolute;left:-10000px;top:auto;width:1px;height:1px;overflow:hidden"><label for="website">Website</label><input type="text" id="website" name="website" tabindex="-1" autocomplete="off"></div>
       </div>
       </div>
 
@@ -626,7 +627,7 @@
 
   function onCustomInput(input) {
     const v = parseFloat(input.value);
-    customValue = (v && v >= 1) ? v : null;
+    customValue = (v && v >= 5) ? v : null; // $5 minimum (Dec 29 2026)
     updateUI();
   }
 
@@ -771,9 +772,20 @@
     custom: 'https://buy.stripe.com/6oU9ALbw2csSb597i27ss0a'
   };
 
+  // Card-testing brakes (Dec 29 2026): a short-lived signed token from /api/form-token is required to start a payment.
+  let formToken = '', formTokenAt = 0;
+  async function loadFormToken() { try { const r = await fetch('/api/form-token', { cache: 'no-store' }); const j = await r.json(); formToken = j.token || ''; formTokenAt = Date.now(); } catch (e) {} }
+  loadFormToken();
+  async function freshFormToken() {
+    if (!formToken || Date.now() - formTokenAt > 90 * 60 * 1000) await loadFormToken();
+    const wait = 3500 - (Date.now() - formTokenAt); if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    return formToken;
+  }
+
   async function handlePayment() {
     const amount = getAmount();
     if (!amount) return;
+    if (amount < 5) { document.getElementById('cardError').textContent = 'The minimum gift is $5.'; return; }
 
     const firstName = document.getElementById('firstName').value.trim();
     const lastName  = document.getElementById('lastName').value.trim();
@@ -805,7 +817,9 @@
           coverFees: coveringFees(),
           giftCard: document.getElementById(monthlyGift ? 'monthlyAogOptIn' : 'aogOptIn').checked,
           email: email,
-          name: (firstName + ' ' + lastName).trim()
+          name: (firstName + ' ' + lastName).trim(),
+          website: document.getElementById('website').value,
+          formToken: await freshFormToken()
         })
       });
 
